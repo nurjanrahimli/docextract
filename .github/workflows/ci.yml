@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Kodu indir
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: uv kur
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10
 
       - name: Paketleri kur
         run: uv sync --frozen
