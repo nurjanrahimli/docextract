@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from pydantic import ValidationError
 
@@ -27,3 +29,13 @@ def test_gecersiz_para_birimi_reddedilir():
 def test_metin_sayiya_donusur():
     f = Invoice(vendor="X", total="2350.49")
     assert f.total == 2350.49
+
+
+def test_noktali_tarih_cevrilir():
+    f = Invoice(vendor="X", total=1, invoice_date="08.12.2026")
+    assert f.invoice_date == date(2026, 12, 8)
+
+
+def test_sacma_tarih_reddedilir():
+    with pytest.raises(ValidationError):
+        Invoice(vendor="X", total=1, invoice_date="0812-12-20")
