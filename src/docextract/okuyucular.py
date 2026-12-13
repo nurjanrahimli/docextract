@@ -1,6 +1,7 @@
 import unicodedata
 from pathlib import Path
 
+import docx
 import pdfplumber
 
 
@@ -18,7 +19,20 @@ def pdf_oku(yol: Path) -> str:
     return "\n".join(sayfalar)
 
 
-OKUYUCULAR = {".pdf": pdf_oku}
+def docx_oku(yol: Path) -> str:
+    belge = docx.Document(str(yol))
+    satirlar = [paragraf.text for paragraf in belge.paragraphs]
+    for tablo in belge.tables:
+        for satir in tablo.rows:
+            hucreler = [hucre.text for hucre in satir.cells]
+            satirlar.append(" | ".join(hucreler))
+    return "\n".join(satirlar)
+
+
+OKUYUCULAR = {
+    ".pdf": pdf_oku,
+    ".docx": docx_oku,
+}
 
 
 def dokuman_oku(yol: Path) -> str:

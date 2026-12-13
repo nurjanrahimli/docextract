@@ -18,3 +18,10 @@ def test_desteklenmeyen_format(tmp_path):
     dosya.write_text("a,b")
     with pytest.raises(DesteklenmeyenFormat):
         dokuman_oku(dosya)
+
+
+def test_docx_okunur():
+    metin = dokuman_oku(ORNEKLER / "muqavile_1.docx")
+    assert "Kod Studiya" in metin
+    assert "24 000 AZN" in metin
+    assert "30 gün" in metin
