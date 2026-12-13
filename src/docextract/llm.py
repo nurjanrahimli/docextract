@@ -1,12 +1,16 @@
 import logging
 import os
+import time
 
+import httpx
 import ollama
 from pydantic import BaseModel, ValidationError
 
 log = logging.getLogger(__name__)
 
 MODEL = os.environ.get("LLM_MODEL", "qwen2.5:3b")
+ZAMAN_ASIMI = float(os.environ.get("LLM_TIMEOUT", "120"))
+BAGLANTI_DENEME_SAYISI = 3
 ONARIM_SAYISI = 2
 
 SISTEM_MESAJI = (
@@ -14,6 +18,28 @@ SISTEM_MESAJI = (
     "Sadece metinde açıkça yazan bilgileri çıkar. "
     "Metinde olmayan bir alanı uydurma, boş bırak."
 )
+
+istemci = ollama.Client(timeout=ZAMAN_ASIMI)
+
+
+def llm_cagir(mesajlar: list[dict], sema: type[BaseModel]) -> str:
+    bekleme = 1.0
+    for deneme in range(1, BAGLANTI_DENEME_SAYISI + 1):
+        try:
+            cevap = istemci.chat(
+                model=MODEL,
+                messages=mesajlar,
+                format=sema.model_json_schema(),
+                options={"temperature": 0},
+            )
+            return cevap.message.content
+        except httpx.TransportError as hata:
+            if deneme == BAGLANTI_DENEME_SAYISI:
+                raise
+            log.warning("LLM'e ulasilamadi (%s). %.1f sn sonra tekrar.", hata, bekleme)
+            time.sleep(bekleme)
+            bekleme *= 2
+    raise AssertionError("buraya ulasilmamali")
 
 
 def yapili_cikar(
@@ -24,13 +50,7 @@ def yapili_cikar(
         {"role": "user", "content": metin},
     ]
     for deneme in range(1, ONARIM_SAYISI + 2):
-        cevap = ollama.chat(
-            model=MODEL,
-            messages=mesajlar,
-            format=sema.model_json_schema(),
-            options={"temperature": 0},
-        )
-        icerik = cevap.message.content
+        icerik = llm_cagir(mesajlar, sema)
         try:
             sonuc = sema.model_validate_json(icerik)
             if hedef is not None:
