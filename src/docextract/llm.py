@@ -13,6 +13,10 @@ ZAMAN_ASIMI = float(os.environ.get("LLM_TIMEOUT", "120"))
 BAGLANTI_DENEME_SAYISI = 3
 ONARIM_SAYISI = 2
 
+# Karsilastirma icin: bulut API'si olsaydi 1 milyon token kac dolar tutardi
+GIRDI_FIYATI = float(os.environ.get("LLM_GIRDI_FIYATI", "1.0"))
+CIKTI_FIYATI = float(os.environ.get("LLM_CIKTI_FIYATI", "5.0"))
+
 SISTEM_MESAJI = (
     "Sen bir doküman bilgi çıkarma asistanısın. "
     "Sadece metinde açıkça yazan bilgileri çıkar. "
@@ -20,6 +24,13 @@ SISTEM_MESAJI = (
 )
 
 istemci = ollama.Client(timeout=ZAMAN_ASIMI)
+
+
+def maliyet_hesapla(girdi_token: int, cikti_token: int) -> float:
+    return (
+        girdi_token / 1_000_000 * GIRDI_FIYATI
+        + cikti_token / 1_000_000 * CIKTI_FIYATI
+    )
 
 
 def llm_cagir(mesajlar: list[dict], sema: type[BaseModel]) -> str:
@@ -31,6 +42,18 @@ def llm_cagir(mesajlar: list[dict], sema: type[BaseModel]) -> str:
                 messages=mesajlar,
                 format=sema.model_json_schema(),
                 options={"temperature": 0},
+            )
+            girdi = cevap.prompt_eval_count or 0
+            cikti = cevap.eval_count or 0
+            sure = (cevap.total_duration or 0) / 1_000_000_000
+            log.info(
+                "LLM cagrisi: model=%s girdi=%d cikti=%d token, sure=%.1f sn, "
+                "tahmini maliyet=$%.5f",
+                MODEL,
+                girdi,
+                cikti,
+                sure,
+                maliyet_hesapla(girdi, cikti),
             )
             return cevap.message.content
         except httpx.TransportError as hata:

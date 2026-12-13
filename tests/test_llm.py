@@ -5,7 +5,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from docextract.llm import yapili_cikar
+from docextract.llm import maliyet_hesapla, yapili_cikar
 from docextract.schemas import Invoice, InvoiceLLM
 
 IYI = '{"vendor": "ABC MMC", "total": 78.2}'
@@ -20,7 +20,12 @@ def sahte_llm(*cevaplar):
         cevap = next(sira)
         if isinstance(cevap, Exception):
             raise cevap
-        return SimpleNamespace(message=SimpleNamespace(content=cevap))
+        return SimpleNamespace(
+            message=SimpleNamespace(content=cevap),
+            prompt_eval_count=1500,
+            eval_count=300,
+            total_duration=2_000_000_000,
+        )
 
     return sahte_chat
 
@@ -70,3 +75,15 @@ def test_baglanti_hic_gelmezse_vazgecer(monkeypatch):
     monkeypatch.setattr("docextract.llm.istemci.chat", sahte_llm(KOPUK, KOPUK, KOPUK))
     with pytest.raises(httpx.ConnectError):
         yapili_cikar("herhangi bir metin", Invoice)
+
+
+def test_maliyet_hesapla():
+    assert maliyet_hesapla(2000, 500) == pytest.approx(0.0045)
+
+
+def test_her_cagri_loglanir(monkeypatch, caplog):
+    monkeypatch.setattr("docextract.llm.istemci.chat", sahte_llm(IYI))
+    with caplog.at_level("INFO"):
+        yapili_cikar("herhangi bir metin", Invoice)
+    assert "girdi=1500" in caplog.text
+    assert "cikti=300" in caplog.text
