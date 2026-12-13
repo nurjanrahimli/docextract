@@ -2,6 +2,7 @@ import unicodedata
 from pathlib import Path
 
 import docx
+import openpyxl
 import pdfplumber
 
 
@@ -29,9 +30,21 @@ def docx_oku(yol: Path) -> str:
     return "\n".join(satirlar)
 
 
+def xlsx_oku(yol: Path) -> str:
+    kitap = openpyxl.load_workbook(yol, data_only=True)
+    satirlar = []
+    for sayfa in kitap.worksheets:
+        satirlar.append(f"# {sayfa.title}")
+        for satir in sayfa.iter_rows(values_only=True):
+            hucreler = ["" if hucre is None else str(hucre) for hucre in satir]
+            satirlar.append(" | ".join(hucreler))
+    return "\n".join(satirlar)
+
+
 OKUYUCULAR = {
     ".pdf": pdf_oku,
     ".docx": docx_oku,
+    ".xlsx": xlsx_oku,
 }
 
 

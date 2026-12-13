@@ -25,3 +25,10 @@ def test_docx_okunur():
     assert "Kod Studiya" in metin
     assert "24 000 AZN" in metin
     assert "30 gün" in metin
+
+
+def test_xlsx_okunur():
+    metin = dokuman_oku(ORNEKLER / "tarif_1.xlsx")
+    assert "Tariflər 2027" in metin
+    assert "Anbar saxlama" in metin
+    assert "18.5" in metin
