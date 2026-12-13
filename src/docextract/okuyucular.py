@@ -1,4 +1,6 @@
+import email
 import unicodedata
+from email import policy
 from pathlib import Path
 
 import docx
@@ -41,10 +43,24 @@ def xlsx_oku(yol: Path) -> str:
     return "\n".join(satirlar)
 
 
+def eml_oku(yol: Path) -> str:
+    mesaj = email.message_from_bytes(yol.read_bytes(), policy=policy.default)
+    govde = mesaj.get_body(preferencelist=("plain", "html"))
+    icerik = govde.get_content() if govde is not None else ""
+    basliklar = [
+        f"Kimden: {mesaj['From']}",
+        f"Kime: {mesaj['To']}",
+        f"Konu: {mesaj['Subject']}",
+        f"Tarih: {mesaj['Date']}",
+    ]
+    return "\n".join(basliklar) + "\n\n" + icerik
+
+
 OKUYUCULAR = {
     ".pdf": pdf_oku,
     ".docx": docx_oku,
     ".xlsx": xlsx_oku,
+    ".eml": eml_oku,
 }
 
 
